@@ -12,11 +12,9 @@ function buildRows(breakdown: MonthlyCostBreakdown): [string, string, number][] 
   return [
     ['Ingestion', 'Auxiliary Logs', breakdown.auxiliaryIngestion],
     ['Ingestion', 'Auxiliary Log Processing', breakdown.auxiliaryLogProcessing],
-    ['Ingestion', 'Basic Logs', breakdown.basicIngestion],
     ['Ingestion', `Analytics Logs (${tierLabel})`, breakdown.analyticsIngestion],
     ['Retention', 'Analytics Interactive', breakdown.analyticsInteractiveRetention],
     ['Retention', 'Analytics Long-Term', breakdown.analyticsLongTermRetention],
-    ['Retention', 'Basic Long-Term', breakdown.basicLongTermRetention],
     ['Retention', 'Auxiliary Long-Term', breakdown.auxiliaryLongTermRetention],
     ['Query', 'Basic/Auxiliary Queries', breakdown.queryCost],
     ['Query', 'Search Jobs', breakdown.searchJobsCost],

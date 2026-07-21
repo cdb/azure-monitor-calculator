@@ -23,12 +23,10 @@ export function renderScenarioB(
   const grow = overrides.growthPercent ?? stateA.growthPercent;
   const vol = overrides.totalGbPerDay ?? stateA.totalGbPerDay;
   const ana = overrides.analyticsPercent ?? stateA.analyticsPercent;
-  const bas = overrides.basicPercent ?? stateA.basicPercent;
   const aux = overrides.auxiliaryPercent ?? stateA.auxiliaryPercent;
   const tier = overrides.commitmentTier ?? stateA.commitmentTier;
   const retAnaInt = overrides.retentionAnalyticsInteractiveDays ?? stateA.retentionAnalyticsInteractiveDays;
   const retAnaLt = overrides.retentionAnalyticsLongTermDays ?? stateA.retentionAnalyticsLongTermDays;
-  const retBasLt = overrides.retentionBasicLongTermDays ?? stateA.retentionBasicLongTermDays;
   const retAuxLt = overrides.retentionAuxiliaryLongTermDays ?? stateA.retentionAuxiliaryLongTermDays;
   const qba = overrides.queryBasicAuxGbPerMonth ?? stateA.queryBasicAuxGbPerMonth;
   const sj = overrides.searchJobsGbPerMonth ?? stateA.searchJobsGbPerMonth;
@@ -86,10 +84,6 @@ export function renderScenarioB(
                   <input class="form-control input-sm" type="number" id="sb-ana" min="0" max="100" value="${ana}" style="width: 70px;">
                 </div>
                 <div>
-                  <label class="text-small">Basic %</label>
-                  <input class="form-control input-sm" type="number" id="sb-bas" min="0" max="100" value="${bas}" style="width: 70px;">
-                </div>
-                <div>
                   <label class="text-small">Auxiliary %</label>
                   <input class="form-control input-sm" type="number" id="sb-aux" min="0" max="100" value="${aux}" style="width: 70px;">
                 </div>
@@ -126,13 +120,6 @@ export function renderScenarioB(
               </div>
             `)}
 
-            ${field('retentionBasicLongTermDays', 'Basic Long-Term', `
-              <div class="d-flex flex-items-center" style="gap: 8px;">
-                <input type="range" id="sb-ret-bas-lt" min="1" max="144" value="${1 + Math.round(retBasLt / 30)}" style="flex: 1; accent-color: #bf8700;">
-                <span class="text-small text-mono" id="sb-ret-bas-lt-label">${1 + Math.round(retBasLt / 30)} mo</span>
-              </div>
-            `)}
-
             ${field('retentionAuxiliaryLongTermDays', 'Auxiliary Long-Term', `
               <div class="d-flex flex-items-center" style="gap: 8px;">
                 <input type="range" id="sb-ret-aux-lt" min="1" max="144" value="${1 + Math.round(retAuxLt / 30)}" style="flex: 1; accent-color: #bf8700;">
@@ -160,16 +147,14 @@ export function renderScenarioB(
       const key = toggle.dataset.key!;
       if (!toggle.checked) {
         delete (overrides as any)[key];
-        // If removing plan split, remove all three
+        // If removing plan split, remove auxiliary too
         if (key === 'analyticsPercent') {
-          delete overrides.basicPercent;
           delete overrides.auxiliaryPercent;
         }
       } else {
         // Initialize override with current A value
         (overrides as any)[key] = (stateA as any)[key];
         if (key === 'analyticsPercent') {
-          overrides.basicPercent = stateA.basicPercent;
           overrides.auxiliaryPercent = stateA.auxiliaryPercent;
         }
       }
@@ -210,13 +195,12 @@ export function renderScenarioB(
   // Plan split
   if ('analyticsPercent' in overrides) {
     const anaInput = container.querySelector('#sb-ana') as HTMLInputElement;
-    const basInput = container.querySelector('#sb-bas') as HTMLInputElement;
     const auxInput = container.querySelector('#sb-aux') as HTMLInputElement;
-    [anaInput, basInput, auxInput].forEach(input => {
+    [anaInput, auxInput].forEach(input => {
       input?.addEventListener('input', () => {
         overrides.analyticsPercent = parseInt(anaInput.value) || 0;
-        overrides.basicPercent = parseInt(basInput.value) || 0;
         overrides.auxiliaryPercent = parseInt(auxInput.value) || 0;
+        overrides.basicPercent = 0;
         onChange(overrides);
       });
     });
@@ -236,7 +220,6 @@ export function renderScenarioB(
   const retentionMap: [string, string, string, number][] = [
     ['retentionAnalyticsInteractiveDays', 'sb-ret-ana-int', 'sb-ret-ana-int-label', -includedAnalytics],
     ['retentionAnalyticsLongTermDays', 'sb-ret-ana-lt', 'sb-ret-ana-lt-label', 0],
-    ['retentionBasicLongTermDays', 'sb-ret-bas-lt', 'sb-ret-bas-lt-label', -1],
     ['retentionAuxiliaryLongTermDays', 'sb-ret-aux-lt', 'sb-ret-aux-lt-label', -1],
   ];
 

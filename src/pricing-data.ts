@@ -136,9 +136,10 @@ export const ALL_REGION_PRICING: Record<string, PricingData> = Object.fromEntrie
 
 export const FALLBACK_PRICING: PricingData = ALL_REGION_PRICING['eastus'];
 
-// Mutable current pricing — updated when region changes
-export let PRICING: PricingData = FALLBACK_PRICING;
+// Mutable current pricing - updated when region changes
+export let PRICING: PricingData = structuredClone(FALLBACK_PRICING);
 
 export function setPricing(regionId: string): void {
-  PRICING = ALL_REGION_PRICING[regionId] ?? FALLBACK_PRICING;
+  const source = ALL_REGION_PRICING[regionId] ?? FALLBACK_PRICING;
+  PRICING = structuredClone(source);
 }

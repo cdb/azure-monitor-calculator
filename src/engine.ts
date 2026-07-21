@@ -91,7 +91,7 @@ export function calculateMonthlyCost(
   volumeOverrideGbPerDay?: number,
 ): MonthlyCostBreakdown {
   const rawGbPerDay = volumeOverrideGbPerDay ?? state.totalGbPerDay;
-  // Apply billable ratio: Azure bills on a reduced representation (~75% of raw JSON payload)
+  // Apply billable ratio: ratio of billed volume to measured volume
   const billableRatio = (state.billableRatio ?? 100) / 100;
   const totalGbPerDay = rawGbPerDay * billableRatio;
   const auxGbPerDay = totalGbPerDay * (state.auxiliaryPercent / 100);

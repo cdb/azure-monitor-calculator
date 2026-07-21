@@ -91,12 +91,12 @@ export function renderGlobalSettings(
             </div>
             <div class="form-group-body d-flex flex-items-center" style="gap: 8px;">
               <input class="form-control input-sm" type="number" id="billable-ratio"
-                min="1" max="100" step="1" value="${state.billableRatio}"
+                min="1" max="200" step="1" value="${state.billableRatio}"
                 style="width: 70px;">
-              <input type="range" id="billable-ratio-slider" min="1" max="100" step="1"
+              <input type="range" id="billable-ratio-slider" min="1" max="200" step="1"
                 value="${state.billableRatio}" style="flex: 1;">
             </div>
-            <p class="note">Azure bills ~75% of raw JSON payload size (<a href="https://learn.microsoft.com/en-us/azure/azure-monitor/logs/cost-logs#data-size-calculation" target="_blank">details</a>). Set to 100% if your volume is already billable GB.</p>
+            <p class="note">Ratio of billed volume to measured volume. 100% = billed matches what you send. Set below 100% if Azure compresses (e.g. ~75% for raw JSON), or above 100% if billed volume exceeds measured (<a href="https://learn.microsoft.com/en-us/azure/azure-monitor/logs/cost-logs#data-size-calculation" target="_blank">details</a>).</p>
           </div>
         </div>
       </div>
@@ -116,7 +116,7 @@ export function renderGlobalSettings(
     state.discountPercent = parseFloat(discountInput.value) || 0;
     state.growthPercent = parseFloat(growthInput.value) || 0;
     state.projectionMonths = parseInt(periodSelect.value) || 12;
-    state.billableRatio = parseFloat(billableInput.value) || 75;
+    state.billableRatio = parseFloat(billableInput.value) || 100;
     onChange(state);
   };
 

@@ -62,10 +62,9 @@ function renderBreakdownChart(
 
   const items: { label: string; value: number; color: string }[] = [
     { label: 'Analytics Ingestion', value: breakdown.analyticsIngestion, color: '#8250df' },
-    { label: 'Basic Ingestion', value: breakdown.basicIngestion, color: '#1a7f37' },
     { label: 'Auxiliary Ingestion', value: breakdown.auxiliaryIngestion + breakdown.auxiliaryLogProcessing, color: '#0969da' },
     { label: 'Interactive Retention', value: breakdown.analyticsInteractiveRetention, color: '#bf8700' },
-    { label: 'Long-Term Retention', value: breakdown.analyticsLongTermRetention + breakdown.basicLongTermRetention + breakdown.auxiliaryLongTermRetention, color: '#cf222e' },
+    { label: 'Long-Term Retention', value: breakdown.analyticsLongTermRetention + breakdown.auxiliaryLongTermRetention, color: '#cf222e' },
     { label: 'Query & Search', value: breakdown.queryCost + breakdown.searchJobsCost, color: '#0550ae' },
     { label: 'Export & Platform', value: breakdown.dataExportCost + breakdown.platformLogsCost, color: '#6e7781' },
   ].filter(i => i.value > 0);
