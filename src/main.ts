@@ -1,6 +1,6 @@
 import '@primer/css/dist/primer.css';
 import type { CalculatorState } from './state';
-import { setPricing, PRICING_LAST_FETCHED } from './pricing-data';
+import { PRICING_LAST_FETCHED } from './pricing-data';
 import { readStateFromUrl, readScenarioBFromUrl, writeStateToUrl, copyLinkToClipboard } from './url-state';
 import { calculateMonthlyCost, generateProjection } from './engine';
 import { currency } from './format';
@@ -12,14 +12,14 @@ import { renderCostSummary } from './ui/cost-summary';
 import { renderProjectionTable } from './ui/projection-table';
 import { renderCharts } from './ui/charts';
 import { renderScenarioB } from './ui/scenario-b';
-import { renderPriceOverrides, applyPriceOverrides } from './ui/price-overrides';
+import { renderPriceOverrides, setPricingWithOverrides } from './ui/price-overrides';
 import type { PriceOverrides } from './ui/price-overrides';
 import type { ScenarioBOverrides } from './ui/scenario-b';
 
 // Read region from URL (default: eastus)
 const params = new URLSearchParams(window.location.search);
 let currentRegion: string = params.get('region') || 'eastus';
-setPricing(currentRegion);
+setPricingWithOverrides(currentRegion, {});
 
 let state: CalculatorState = readStateFromUrl();
 const scenarioBFromUrl = readScenarioBFromUrl();
@@ -91,14 +91,12 @@ function onScenarioBChange(overrides: ScenarioBOverrides) {
 
 function onRegionChange(regionId: string) {
   currentRegion = regionId;
-  setPricing(regionId);
-  // Re-apply price overrides after region change
-  applyPriceOverrides(priceOverrides);
+  setPricingWithOverrides(regionId, priceOverrides);
   // Re-render everything since pricing data changed
   renderVolumeConfig(volumeConfigEl, state, onStateChange);
   renderRetentionConfig(retentionConfigEl, state, onStateChange);
   renderQueryExport(queryExportEl, state, onStateChange);
-  renderPriceOverrides(priceOverridesEl, priceOverrides, currentRegion, onPriceOverrideChange);
+  renderPriceOverrides(priceOverridesEl, priceOverrides, currentRegion, onPriceOverrideChange, onPriceOverrideReset);
   if (scenarioEnabled) {
     renderScenarioB(scenarioBPanel, state, scenarioBOverrides, onScenarioBChange);
   }
@@ -108,13 +106,18 @@ function onRegionChange(regionId: string) {
 function onPriceOverrideChange(overrides: PriceOverrides) {
   priceOverrides = overrides;
   // Re-set pricing from region (resets to API prices) then apply overrides
-  setPricing(currentRegion);
-  applyPriceOverrides(priceOverrides);
-  // Re-render components that display prices
+  setPricingWithOverrides(currentRegion, priceOverrides);
+  recalculate();
+}
+
+function onPriceOverrideReset(overrides: PriceOverrides) {
+  priceOverrides = overrides;
+  setPricingWithOverrides(currentRegion, priceOverrides);
+  // Full re-render since DOM structure changed (reset buttons appear/disappear)
   renderVolumeConfig(volumeConfigEl, state, onStateChange);
   renderRetentionConfig(retentionConfigEl, state, onStateChange);
   renderQueryExport(queryExportEl, state, onStateChange);
-  renderPriceOverrides(priceOverridesEl, priceOverrides, currentRegion, onPriceOverrideChange);
+  renderPriceOverrides(priceOverridesEl, priceOverrides, currentRegion, onPriceOverrideChange, onPriceOverrideReset);
   if (scenarioEnabled) {
     renderScenarioB(scenarioBPanel, state, scenarioBOverrides, onScenarioBChange);
   }
@@ -138,7 +141,7 @@ renderGlobalSettings(globalSettingsEl, state, currentRegion, onStateChange, onRe
 renderVolumeConfig(volumeConfigEl, state, onStateChange);
 renderRetentionConfig(retentionConfigEl, state, onStateChange);
 renderQueryExport(queryExportEl, state, onStateChange);
-renderPriceOverrides(priceOverridesEl, priceOverrides, currentRegion, onPriceOverrideChange);
+renderPriceOverrides(priceOverridesEl, priceOverrides, currentRegion, onPriceOverrideChange, onPriceOverrideReset);
 
 if (scenarioEnabled) {
   scenarioToggle.checked = true;

@@ -1,4 +1,4 @@
-import { PRICING, ALL_REGION_PRICING, FALLBACK_PRICING } from '../pricing-data';
+import { PRICING, ALL_REGION_PRICING, FALLBACK_PRICING, setPricing } from '../pricing-data';
 
 export interface PriceOverrides {
   analyticsPaygPerGb?: number;
@@ -43,6 +43,12 @@ export function applyPriceOverrides(overrides: PriceOverrides): void {
   }
 }
 
+// Reset pricing to API values then apply overrides in one step
+export function setPricingWithOverrides(regionId: string, overrides: PriceOverrides): void {
+  setPricing(regionId);
+  applyPriceOverrides(overrides);
+}
+
 // Get the original (API-sourced) prices for comparison
 function getApiPrices(regionId: string): Record<string, number> {
   const source = ALL_REGION_PRICING[regionId] ?? FALLBACK_PRICING;
@@ -82,6 +88,7 @@ export function renderPriceOverrides(
   overrides: PriceOverrides,
   regionId: string,
   onChange: (overrides: PriceOverrides) => void,
+  onReset?: (overrides: PriceOverrides) => void,
 ): void {
   const apiPrices = getApiPrices(regionId);
 
@@ -96,7 +103,7 @@ export function renderPriceOverrides(
         <td class="p-2 text-right text-mono">$${apiVal}</td>
         <td class="p-2">
           <div class="d-flex flex-items-center" style="gap: 6px;">
-            <input class="form-control input-sm text-mono" type="number"
+            <input class="form-control input-sm text-mono override-input" type="number"
               id="override-${f.key}" data-key="${f.key}"
               min="0" step="0.001"
               value="${isOverridden ? overrideVal : ''}"
@@ -143,27 +150,29 @@ export function renderPriceOverrides(
     </div>
   `;
 
-  // Event listeners for inputs
+  // Event listeners for inputs - use 'input' event for real-time feedback
+  // Don't re-render self on value change (that would destroy the focused input)
   PRICE_FIELDS.forEach(f => {
     const input = container.querySelector(`#override-${f.key}`) as HTMLInputElement;
     if (!input) return;
-    input.addEventListener('change', () => {
+    input.addEventListener('input', () => {
       const val = parseFloat(input.value);
       if (isNaN(val) || input.value.trim() === '') {
         delete overrides[f.key];
       } else {
         (overrides as any)[f.key] = val;
       }
+      // Recalculate without re-rendering this panel
       onChange(overrides);
     });
   });
 
-  // Reset individual buttons
+  // Reset individual buttons - these DO need a full re-render (DOM structure changes)
   container.querySelectorAll('[data-reset]').forEach(btn => {
     btn.addEventListener('click', () => {
       const key = (btn as HTMLElement).dataset.reset as keyof PriceOverrides;
       delete overrides[key];
-      onChange(overrides);
+      (onReset ?? onChange)(overrides);
     });
   });
 
@@ -174,7 +183,7 @@ export function renderPriceOverrides(
       for (const key of Object.keys(overrides) as (keyof PriceOverrides)[]) {
         delete overrides[key];
       }
-      onChange(overrides);
+      (onReset ?? onChange)(overrides);
     });
   }
 }
