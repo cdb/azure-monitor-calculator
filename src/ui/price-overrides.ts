@@ -162,7 +162,30 @@ export function renderPriceOverrides(
       } else {
         (overrides as any)[f.key] = val;
       }
-      // Recalculate without re-rendering this panel
+      const isNowOverridden = overrides[f.key] != null;
+
+      // Update gold border styling without re-render
+      input.style.borderColor = isNowOverridden ? '#bf8700' : '';
+
+      // Add or remove reset button without re-rendering the whole panel
+      const wrapper = input.parentElement!;
+      const existingBtn = wrapper.querySelector(`[data-reset="${f.key}"]`);
+      if (isNowOverridden && !existingBtn) {
+        const btn = document.createElement('button');
+        btn.className = 'btn-octicon btn-sm';
+        btn.dataset.reset = f.key;
+        btn.title = 'Reset to API price';
+        btn.style.padding = '2px 4px';
+        btn.textContent = '✕';
+        btn.addEventListener('click', () => {
+          delete overrides[f.key];
+          (onReset ?? onChange)(overrides);
+        });
+        wrapper.appendChild(btn);
+      } else if (!isNowOverridden && existingBtn) {
+        existingBtn.remove();
+      }
+
       onChange(overrides);
     });
   });

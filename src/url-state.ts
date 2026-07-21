@@ -1,6 +1,8 @@
 import type { CalculatorState } from './state';
 import { DEFAULT_STATE } from './state';
 import type { PriceOverrides } from './ui/price-overrides';
+import type { QueryPattern } from './ui/query-export';
+import { DEFAULT_PATTERNS } from './ui/query-export';
 
 const PARAM_MAP: Record<keyof CalculatorState, string> = {
   discountPercent: 'disc',
@@ -100,12 +102,58 @@ export function readPriceOverridesFromUrl(): PriceOverrides {
   return overrides;
 }
 
+/**
+ * Read query patterns from URL. Format: qp=label~type~freq~period~hours|...
+ * Returns undefined if not present (use defaults).
+ */
+export function readQueryPatternsFromUrl(): QueryPattern[] | undefined {
+  const params = new URLSearchParams(window.location.search);
+  const raw = params.get('qp');
+  if (!raw) return undefined;
+
+  try {
+    const patterns: QueryPattern[] = raw.split('|').map(entry => {
+      const [label, type, freq, period, hours] = entry.split('~');
+      return {
+        label: decodeURIComponent(label || ''),
+        type: (type === 's' ? 'searchJob' : 'query') as 'query' | 'searchJob',
+        frequency: parseFloat(freq) || 0,
+        period: (['day', 'week', 'month'].includes(period) ? period : 'day') as 'day' | 'week' | 'month',
+        windowHours: parseFloat(hours) || 0,
+      };
+    });
+    return patterns.length > 0 ? patterns : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Serialize query patterns for URL. Returns undefined if patterns match defaults. */
+function serializeQueryPatterns(patterns: QueryPattern[]): string | undefined {
+  // Check if patterns match defaults - if so, omit from URL
+  if (patterns.length === DEFAULT_PATTERNS.length &&
+    patterns.every((p, i) => {
+      const d = DEFAULT_PATTERNS[i];
+      return p.label === d.label && p.type === d.type &&
+        p.frequency === d.frequency && p.period === d.period &&
+        p.windowHours === d.windowHours;
+    })) {
+    return undefined;
+  }
+
+  return patterns.map(p => {
+    const typeShort = p.type === 'searchJob' ? 's' : 'q';
+    return `${encodeURIComponent(p.label)}~${typeShort}~${p.frequency}~${p.period}~${p.windowHours}`;
+  }).join('|');
+}
+
 export function writeStateToUrl(
   state: CalculatorState,
   scenarioEnabled?: boolean,
   scenarioBOverrides?: Partial<CalculatorState>,
   region?: string,
   priceOverrides?: PriceOverrides,
+  queryPatterns?: QueryPattern[],
 ): void {
   const params = new URLSearchParams();
 
@@ -138,6 +186,12 @@ export function writeStateToUrl(
         params.set(shortKey, String(val));
       }
     }
+  }
+
+  // Query patterns
+  if (queryPatterns) {
+    const serialized = serializeQueryPatterns(queryPatterns);
+    if (serialized) params.set('qp', serialized);
   }
 
   const search = params.toString();
