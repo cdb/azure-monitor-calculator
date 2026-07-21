@@ -1,13 +1,14 @@
 import '@primer/css/dist/primer.css';
 import type { CalculatorState } from './state';
 import { PRICING_LAST_FETCHED } from './pricing-data';
-import { readStateFromUrl, readScenarioBFromUrl, readPriceOverridesFromUrl, writeStateToUrl, copyLinkToClipboard } from './url-state';
+import { readStateFromUrl, readScenarioBFromUrl, readPriceOverridesFromUrl, readQueryPatternsFromUrl, writeStateToUrl, copyLinkToClipboard } from './url-state';
 import { calculateMonthlyCost, generateProjection } from './engine';
 import { currency } from './format';
 import { renderGlobalSettings } from './ui/global-settings';
 import { renderVolumeConfig } from './ui/volume-config';
 import { renderRetentionConfig } from './ui/retention-config';
 import { renderQueryExport } from './ui/query-export';
+import type { QueryPattern } from './ui/query-export';
 import { renderCostSummary } from './ui/cost-summary';
 import { renderProjectionTable } from './ui/projection-table';
 import { renderCharts } from './ui/charts';
@@ -25,6 +26,7 @@ const scenarioBFromUrl = readScenarioBFromUrl();
 let scenarioEnabled = scenarioBFromUrl.enabled;
 let scenarioBOverrides: ScenarioBOverrides = scenarioBFromUrl.overrides;
 let priceOverrides: PriceOverrides = readPriceOverridesFromUrl();
+let queryPatterns: QueryPattern[] | undefined = readQueryPatternsFromUrl();
 
 // Apply region + price overrides from URL
 setPricingWithOverrides(currentRegion, priceOverrides);
@@ -48,7 +50,7 @@ const scenarioToggle = document.querySelector<HTMLInputElement>('#scenario-toggl
 const scenarioBPanel = document.querySelector<HTMLElement>('#scenario-b-panel')!;
 
 function recalculate() {
-  writeStateToUrl(state, scenarioEnabled, scenarioBOverrides, currentRegion, priceOverrides);
+  writeStateToUrl(state, scenarioEnabled, scenarioBOverrides, currentRegion, priceOverrides, queryPatterns);
 
   const breakdownA = calculateMonthlyCost(state);
   stickyTotalEl.textContent = currency(breakdownA.total);
@@ -91,13 +93,23 @@ function onScenarioBChange(overrides: ScenarioBOverrides) {
   recalculate();
 }
 
+function queryExportOptions() {
+  return {
+    initialPatterns: queryPatterns,
+    onPatternsChange: (updated: QueryPattern[]) => {
+      queryPatterns = updated;
+      recalculate();
+    },
+  };
+}
+
 function onRegionChange(regionId: string) {
   currentRegion = regionId;
   setPricingWithOverrides(regionId, priceOverrides);
   // Re-render everything since pricing data changed
   renderVolumeConfig(volumeConfigEl, state, onStateChange);
   renderRetentionConfig(retentionConfigEl, state, onStateChange);
-  renderQueryExport(queryExportEl, state, onStateChange);
+  renderQueryExport(queryExportEl, state, onStateChange, queryExportOptions());
   renderPriceOverrides(priceOverridesEl, priceOverrides, currentRegion, onPriceOverrideChange, onPriceOverrideReset);
   if (scenarioEnabled) {
     renderScenarioB(scenarioBPanel, state, scenarioBOverrides, onScenarioBChange);
@@ -118,7 +130,7 @@ function onPriceOverrideReset(overrides: PriceOverrides) {
   // Full re-render since DOM structure changed (reset buttons appear/disappear)
   renderVolumeConfig(volumeConfigEl, state, onStateChange);
   renderRetentionConfig(retentionConfigEl, state, onStateChange);
-  renderQueryExport(queryExportEl, state, onStateChange);
+  renderQueryExport(queryExportEl, state, onStateChange, queryExportOptions());
   renderPriceOverrides(priceOverridesEl, priceOverrides, currentRegion, onPriceOverrideChange, onPriceOverrideReset);
   if (scenarioEnabled) {
     renderScenarioB(scenarioBPanel, state, scenarioBOverrides, onScenarioBChange);
@@ -142,7 +154,7 @@ scenarioToggle.addEventListener('change', () => {
 renderGlobalSettings(globalSettingsEl, state, currentRegion, onStateChange, onRegionChange);
 renderVolumeConfig(volumeConfigEl, state, onStateChange);
 renderRetentionConfig(retentionConfigEl, state, onStateChange);
-renderQueryExport(queryExportEl, state, onStateChange);
+renderQueryExport(queryExportEl, state, onStateChange, queryExportOptions());
 renderPriceOverrides(priceOverridesEl, priceOverrides, currentRegion, onPriceOverrideChange, onPriceOverrideReset);
 
 if (scenarioEnabled) {
@@ -151,6 +163,16 @@ if (scenarioEnabled) {
   renderScenarioB(scenarioBPanel, state, scenarioBOverrides, onScenarioBChange);
   const scenarioSection = document.querySelector<HTMLDetailsElement>('#scenario-section');
   if (scenarioSection) scenarioSection.open = true;
+}
+
+// Auto-open sections that have customizations from URL
+if (queryPatterns || state.queryBasicAuxGbPerMonth > 0 || state.searchJobsGbPerMonth > 0) {
+  const querySection = document.querySelector<HTMLDetailsElement>('#query-export-section');
+  if (querySection) querySection.open = true;
+}
+if (Object.keys(priceOverrides).length > 0) {
+  const priceSection = document.querySelector<HTMLDetailsElement>('#price-overrides-section');
+  if (priceSection) priceSection.open = true;
 }
 
 recalculate();
