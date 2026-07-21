@@ -1,7 +1,7 @@
 import '@primer/css/dist/primer.css';
 import type { CalculatorState } from './state';
 import { PRICING_LAST_FETCHED } from './pricing-data';
-import { readStateFromUrl, readScenarioBFromUrl, writeStateToUrl, copyLinkToClipboard } from './url-state';
+import { readStateFromUrl, readScenarioBFromUrl, readPriceOverridesFromUrl, writeStateToUrl, copyLinkToClipboard } from './url-state';
 import { calculateMonthlyCost, generateProjection } from './engine';
 import { currency } from './format';
 import { renderGlobalSettings } from './ui/global-settings';
@@ -19,13 +19,15 @@ import type { ScenarioBOverrides } from './ui/scenario-b';
 // Read region from URL (default: eastus)
 const params = new URLSearchParams(window.location.search);
 let currentRegion: string = params.get('region') || 'eastus';
-setPricingWithOverrides(currentRegion, {});
 
 let state: CalculatorState = readStateFromUrl();
 const scenarioBFromUrl = readScenarioBFromUrl();
 let scenarioEnabled = scenarioBFromUrl.enabled;
 let scenarioBOverrides: ScenarioBOverrides = scenarioBFromUrl.overrides;
-let priceOverrides: PriceOverrides = {};
+let priceOverrides: PriceOverrides = readPriceOverridesFromUrl();
+
+// Apply region + price overrides from URL
+setPricingWithOverrides(currentRegion, priceOverrides);
 
 const globalSettingsEl = document.querySelector<HTMLElement>('#global-settings')!;
 const volumeConfigEl = document.querySelector<HTMLElement>('#volume-config')!;
@@ -46,7 +48,7 @@ const scenarioToggle = document.querySelector<HTMLInputElement>('#scenario-toggl
 const scenarioBPanel = document.querySelector<HTMLElement>('#scenario-b-panel')!;
 
 function recalculate() {
-  writeStateToUrl(state, scenarioEnabled, scenarioBOverrides, currentRegion);
+  writeStateToUrl(state, scenarioEnabled, scenarioBOverrides, currentRegion, priceOverrides);
 
   const breakdownA = calculateMonthlyCost(state);
   stickyTotalEl.textContent = currency(breakdownA.total);

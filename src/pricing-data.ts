@@ -1,9 +1,9 @@
 // Azure Monitor Logs pricing data sourced from Azure Retail Pricing API
-// Currency: USD | Last fetched: 2026-03-26
+// Currency: USD | Last fetched: 2026-07-21
 // API: https://prices.azure.com/api/retail/prices
 // Embedded because the API does not support CORS for browser fetch.
 
-export const PRICING_LAST_FETCHED = '2026-03-26';
+export const PRICING_LAST_FETCHED = '2026-07-21';
 
 export interface CommitmentTier {
   gbPerDay: number;
