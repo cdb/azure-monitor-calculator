@@ -1,7 +1,7 @@
 import '@primer/css/dist/primer.css';
 import type { CalculatorState } from './state';
-import { setPricing, PRICING_LAST_FETCHED } from './pricing-data';
-import { readStateFromUrl, readScenarioBFromUrl, writeStateToUrl, copyLinkToClipboard } from './url-state';
+import { PRICING_LAST_FETCHED } from './pricing-data';
+import { readStateFromUrl, readScenarioBFromUrl, readPriceOverridesFromUrl, writeStateToUrl, copyLinkToClipboard } from './url-state';
 import { calculateMonthlyCost, generateProjection } from './engine';
 import { currency } from './format';
 import { renderGlobalSettings } from './ui/global-settings';
@@ -12,22 +12,28 @@ import { renderCostSummary } from './ui/cost-summary';
 import { renderProjectionTable } from './ui/projection-table';
 import { renderCharts } from './ui/charts';
 import { renderScenarioB } from './ui/scenario-b';
+import { renderPriceOverrides, setPricingWithOverrides } from './ui/price-overrides';
+import type { PriceOverrides } from './ui/price-overrides';
 import type { ScenarioBOverrides } from './ui/scenario-b';
 
 // Read region from URL (default: eastus)
 const params = new URLSearchParams(window.location.search);
 let currentRegion: string = params.get('region') || 'eastus';
-setPricing(currentRegion);
 
 let state: CalculatorState = readStateFromUrl();
 const scenarioBFromUrl = readScenarioBFromUrl();
 let scenarioEnabled = scenarioBFromUrl.enabled;
 let scenarioBOverrides: ScenarioBOverrides = scenarioBFromUrl.overrides;
+let priceOverrides: PriceOverrides = readPriceOverridesFromUrl();
+
+// Apply region + price overrides from URL
+setPricingWithOverrides(currentRegion, priceOverrides);
 
 const globalSettingsEl = document.querySelector<HTMLElement>('#global-settings')!;
 const volumeConfigEl = document.querySelector<HTMLElement>('#volume-config')!;
 const retentionConfigEl = document.querySelector<HTMLElement>('#retention-config')!;
 const queryExportEl = document.querySelector<HTMLElement>('#query-export')!;
+const priceOverridesEl = document.querySelector<HTMLElement>('#price-overrides')!;
 const costSummaryEl = document.querySelector<HTMLElement>('#cost-summary')!;
 const chartsEl = document.querySelector<HTMLElement>('#charts')!;
 const projectionTableEl = document.querySelector<HTMLElement>('#projection-table')!;
@@ -42,7 +48,7 @@ const scenarioToggle = document.querySelector<HTMLInputElement>('#scenario-toggl
 const scenarioBPanel = document.querySelector<HTMLElement>('#scenario-b-panel')!;
 
 function recalculate() {
-  writeStateToUrl(state, scenarioEnabled, scenarioBOverrides, currentRegion);
+  writeStateToUrl(state, scenarioEnabled, scenarioBOverrides, currentRegion, priceOverrides);
 
   const breakdownA = calculateMonthlyCost(state);
   stickyTotalEl.textContent = currency(breakdownA.total);
@@ -87,11 +93,33 @@ function onScenarioBChange(overrides: ScenarioBOverrides) {
 
 function onRegionChange(regionId: string) {
   currentRegion = regionId;
-  setPricing(regionId);
+  setPricingWithOverrides(regionId, priceOverrides);
   // Re-render everything since pricing data changed
   renderVolumeConfig(volumeConfigEl, state, onStateChange);
   renderRetentionConfig(retentionConfigEl, state, onStateChange);
   renderQueryExport(queryExportEl, state, onStateChange);
+  renderPriceOverrides(priceOverridesEl, priceOverrides, currentRegion, onPriceOverrideChange, onPriceOverrideReset);
+  if (scenarioEnabled) {
+    renderScenarioB(scenarioBPanel, state, scenarioBOverrides, onScenarioBChange);
+  }
+  recalculate();
+}
+
+function onPriceOverrideChange(overrides: PriceOverrides) {
+  priceOverrides = overrides;
+  // Re-set pricing from region (resets to API prices) then apply overrides
+  setPricingWithOverrides(currentRegion, priceOverrides);
+  recalculate();
+}
+
+function onPriceOverrideReset(overrides: PriceOverrides) {
+  priceOverrides = overrides;
+  setPricingWithOverrides(currentRegion, priceOverrides);
+  // Full re-render since DOM structure changed (reset buttons appear/disappear)
+  renderVolumeConfig(volumeConfigEl, state, onStateChange);
+  renderRetentionConfig(retentionConfigEl, state, onStateChange);
+  renderQueryExport(queryExportEl, state, onStateChange);
+  renderPriceOverrides(priceOverridesEl, priceOverrides, currentRegion, onPriceOverrideChange, onPriceOverrideReset);
   if (scenarioEnabled) {
     renderScenarioB(scenarioBPanel, state, scenarioBOverrides, onScenarioBChange);
   }
@@ -115,6 +143,7 @@ renderGlobalSettings(globalSettingsEl, state, currentRegion, onStateChange, onRe
 renderVolumeConfig(volumeConfigEl, state, onStateChange);
 renderRetentionConfig(retentionConfigEl, state, onStateChange);
 renderQueryExport(queryExportEl, state, onStateChange);
+renderPriceOverrides(priceOverridesEl, priceOverrides, currentRegion, onPriceOverrideChange, onPriceOverrideReset);
 
 if (scenarioEnabled) {
   scenarioToggle.checked = true;

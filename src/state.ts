@@ -4,12 +4,12 @@ export interface CalculatorState {
   discountPercent: number;       // 0–100
   growthPercent: number;         // month-over-month growth rate
   projectionMonths: number;      // 12, 24, or 36
-  billableRatio: number;         // 0–100, percentage of raw volume that is billable (default 75%)
+  billableRatio: number;         // 1–200, percentage of raw volume that is billable (default 100%)
 
   // Volume
   totalGbPerDay: number;
-  auxiliaryPercent: number;       // must sum to 100 with basic + analytics
-  basicPercent: number;
+  auxiliaryPercent: number;       // must sum to 100 with analytics
+  basicPercent: number;          // kept for backward compat but hidden from UI
   analyticsPercent: number;
 
   // Commitment tier: 'auto' or a specific GB/day number
@@ -18,7 +18,7 @@ export interface CalculatorState {
   // Retention (days beyond included)
   retentionAnalyticsInteractiveDays: number; // extra days beyond 31/90
   retentionAnalyticsLongTermDays: number;
-  retentionBasicLongTermDays: number;
+  retentionBasicLongTermDays: number;        // kept for backward compat
   retentionAuxiliaryLongTermDays: number;
 
   // Query & Export (GB/month)
@@ -32,12 +32,12 @@ export const DEFAULT_STATE: CalculatorState = {
   discountPercent: 0,
   growthPercent: 0,
   projectionMonths: 12,
-  billableRatio: 75,
+  billableRatio: 100,
 
   totalGbPerDay: 1000,
   auxiliaryPercent: 0,
-  basicPercent: 50,
-  analyticsPercent: 50,
+  basicPercent: 0,
+  analyticsPercent: 100,
 
   commitmentTier: 'auto',
 

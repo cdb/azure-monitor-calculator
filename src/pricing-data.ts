@@ -1,9 +1,9 @@
 // Azure Monitor Logs pricing data sourced from Azure Retail Pricing API
-// Currency: USD | Last fetched: 2026-03-26
+// Currency: USD | Last fetched: 2026-07-21
 // API: https://prices.azure.com/api/retail/prices
 // Embedded because the API does not support CORS for browser fetch.
 
-export const PRICING_LAST_FETCHED = '2026-03-26';
+export const PRICING_LAST_FETCHED = '2026-07-21';
 
 export interface CommitmentTier {
   gbPerDay: number;
@@ -136,9 +136,10 @@ export const ALL_REGION_PRICING: Record<string, PricingData> = Object.fromEntrie
 
 export const FALLBACK_PRICING: PricingData = ALL_REGION_PRICING['eastus'];
 
-// Mutable current pricing — updated when region changes
-export let PRICING: PricingData = FALLBACK_PRICING;
+// Mutable current pricing - updated when region changes
+export let PRICING: PricingData = structuredClone(FALLBACK_PRICING);
 
 export function setPricing(regionId: string): void {
-  PRICING = ALL_REGION_PRICING[regionId] ?? FALLBACK_PRICING;
+  const source = ALL_REGION_PRICING[regionId] ?? FALLBACK_PRICING;
+  PRICING = structuredClone(source);
 }

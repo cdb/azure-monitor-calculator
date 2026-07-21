@@ -1,5 +1,6 @@
 import type { CalculatorState } from './state';
 import { DEFAULT_STATE } from './state';
+import type { PriceOverrides } from './ui/price-overrides';
 
 const PARAM_MAP: Record<keyof CalculatorState, string> = {
   discountPercent: 'disc',
@@ -67,11 +68,44 @@ export function readScenarioBFromUrl(): { enabled: boolean; overrides: Partial<C
   return { enabled, overrides };
 }
 
+// Price override URL params
+const PRICE_OVERRIDE_MAP: Record<keyof PriceOverrides, string> = {
+  analyticsPaygPerGb: 'po_ana',
+  auxiliaryPerGb: 'po_aux',
+  auxiliaryLogProcessingPerGb: 'po_axlp',
+  retentionInteractivePerGbPerMonth: 'po_ri',
+  retentionLongTermPerGbPerMonth: 'po_rlt',
+  queryPerGb: 'po_q',
+  searchJobsPerGb: 'po_sj',
+  dataExportPerGb: 'po_exp',
+  platformLogsPerGb: 'po_plat',
+};
+
+const PRICE_OVERRIDE_REVERSE: Record<string, keyof PriceOverrides> = {};
+for (const [key, shortKey] of Object.entries(PRICE_OVERRIDE_MAP)) {
+  PRICE_OVERRIDE_REVERSE[shortKey] = key as keyof PriceOverrides;
+}
+
+export function readPriceOverridesFromUrl(): PriceOverrides {
+  const params = new URLSearchParams(window.location.search);
+  const overrides: PriceOverrides = {};
+
+  for (const [shortKey, overrideKey] of Object.entries(PRICE_OVERRIDE_REVERSE)) {
+    const value = params.get(shortKey);
+    if (value === null) continue;
+    const num = parseFloat(value);
+    if (!isNaN(num)) (overrides as any)[overrideKey] = num;
+  }
+
+  return overrides;
+}
+
 export function writeStateToUrl(
   state: CalculatorState,
   scenarioEnabled?: boolean,
   scenarioBOverrides?: Partial<CalculatorState>,
   region?: string,
+  priceOverrides?: PriceOverrides,
 ): void {
   const params = new URLSearchParams();
 
@@ -92,6 +126,16 @@ export function writeStateToUrl(
     for (const [stateKey, shortKey] of Object.entries(PARAM_MAP)) {
       if (stateKey in scenarioBOverrides) {
         params.set(`sb_${shortKey}`, String((scenarioBOverrides as any)[stateKey]));
+      }
+    }
+  }
+
+  // Price overrides
+  if (priceOverrides) {
+    for (const [key, shortKey] of Object.entries(PRICE_OVERRIDE_MAP)) {
+      const val = (priceOverrides as any)[key];
+      if (val != null) {
+        params.set(shortKey, String(val));
       }
     }
   }

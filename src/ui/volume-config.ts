@@ -9,7 +9,6 @@ export type StateChangeCallback = (state: CalculatorState) => void;
 
 const PLAN_DESCRIPTIONS: Record<string, string> = {
   analytics: 'Full KQL, alerts, insights, dashboards. Best for data you query frequently.',
-  basic: 'Single-table KQL, alerting, 30-day interactive query. Lower cost for moderate-access data.',
   auxiliary: 'Cheapest ingestion. Search jobs for older data. Best for compliance and archive.',
 };
 
@@ -45,7 +44,6 @@ export function renderVolumeConfig(
 
         <div class="d-flex flex-wrap" style="gap: 24px;">
           ${renderPlanSlider('analytics', 'Analytics Logs', state.analyticsPercent, '#8250df', PLAN_DESCRIPTIONS.analytics)}
-          ${renderPlanSlider('basic', 'Basic Logs', state.basicPercent, '#1a7f37', PLAN_DESCRIPTIONS.basic)}
           ${renderPlanSlider('auxiliary', 'Auxiliary Logs', state.auxiliaryPercent, '#0969da', PLAN_DESCRIPTIONS.auxiliary)}
         </div>
 
@@ -78,8 +76,6 @@ export function renderVolumeConfig(
   const unitSelect = container.querySelector('#volume-unit') as HTMLSelectElement;
   const auxInput = container.querySelector('#auxiliary-pct') as HTMLInputElement;
   const auxSlider = container.querySelector('#auxiliary-slider') as HTMLInputElement;
-  const basInput = container.querySelector('#basic-pct') as HTMLInputElement;
-  const basSlider = container.querySelector('#basic-slider') as HTMLInputElement;
   const anaInput = container.querySelector('#analytics-pct') as HTMLInputElement;
   const anaSlider = container.querySelector('#analytics-slider') as HTMLInputElement;
   const tierSelect = container.querySelector('#commitment-tier') as HTMLSelectElement;
@@ -104,14 +100,11 @@ export function renderVolumeConfig(
 
     bar.innerHTML = `
       <div style="width: ${state.analyticsPercent}%; background: #8250df; transition: width 0.2s;" title="Analytics: ${state.analyticsPercent}%"></div>
-      <div style="width: ${state.basicPercent}%; background: #1a7f37; transition: width 0.2s;" title="Basic: ${state.basicPercent}%"></div>
       <div style="width: ${state.auxiliaryPercent}%; background: #0969da; transition: width 0.2s;" title="Auxiliary: ${state.auxiliaryPercent}%"></div>
     `;
 
     summary.innerHTML = `
       <span style="color: #8250df;">■</span> Analytics: ${formatVolume(total * state.analyticsPercent / 100)} (${state.analyticsPercent}%)
-      &nbsp;&nbsp;
-      <span style="color: #1a7f37;">■</span> Basic: ${formatVolume(total * state.basicPercent / 100)} (${state.basicPercent}%)
       &nbsp;&nbsp;
       <span style="color: #0969da;">■</span> Auxiliary: ${formatVolume(total * state.auxiliaryPercent / 100)} (${state.auxiliaryPercent}%)
     `;
@@ -138,45 +131,22 @@ export function renderVolumeConfig(
     }
   }
 
-  function handlePlanChange(changed: 'auxiliary' | 'basic' | 'analytics') {
-    const fields = { auxiliary: auxInput, basic: basInput, analytics: anaInput };
-    const sliders = { auxiliary: auxSlider, basic: basSlider, analytics: anaSlider };
+  function handlePlanChange(changed: 'auxiliary' | 'analytics') {
+    const fields = { auxiliary: auxInput, analytics: anaInput };
+    const sliders = { auxiliary: auxSlider, analytics: anaSlider };
     const changedVal = Math.min(100, Math.max(0, parseFloat(fields[changed].value) || 0));
-    const remaining = 100 - changedVal;
-
-    const others = (['auxiliary', 'basic', 'analytics'] as const).filter(k => k !== changed);
-    const otherSum = others.reduce((s, k) => s + (state as any)[`${k}Percent`], 0);
-
-    if (otherSum > 0) {
-      others.forEach(k => {
-        const ratio = (state as any)[`${k}Percent`] / otherSum;
-        const newVal = Math.round(remaining * ratio);
-        (state as any)[`${k}Percent`] = newVal;
-        fields[k].value = String(newVal);
-        sliders[k].value = String(newVal);
-      });
-    } else {
-      const each = Math.round(remaining / others.length);
-      others.forEach((k, i) => {
-        const val = i === 0 ? remaining - each : each;
-        (state as any)[`${k}Percent`] = val;
-        fields[k].value = String(val);
-        sliders[k].value = String(val);
-      });
-    }
+    const other: 'auxiliary' | 'analytics' = changed === 'analytics' ? 'auxiliary' : 'analytics';
+    const otherVal = 100 - changedVal;
 
     (state as any)[`${changed}Percent`] = changedVal;
+    (state as any)[`${other}Percent`] = otherVal;
     fields[changed].value = String(changedVal);
     sliders[changed].value = String(changedVal);
+    fields[other].value = String(otherVal);
+    sliders[other].value = String(otherVal);
 
-    const sum = state.auxiliaryPercent + state.basicPercent + state.analyticsPercent;
-    if (sum !== 100) {
-      const diff = 100 - sum;
-      const fixTarget = others[0];
-      (state as any)[`${fixTarget}Percent`] += diff;
-      fields[fixTarget].value = String((state as any)[`${fixTarget}Percent`]);
-      sliders[fixTarget].value = String((state as any)[`${fixTarget}Percent`]);
-    }
+    // Keep basicPercent at 0
+    state.basicPercent = 0;
 
     updateSplitBar();
     updateEffectivePrice();
@@ -198,7 +168,7 @@ export function renderVolumeConfig(
     updateSplitBar();
   });
 
-  (['auxiliary', 'basic', 'analytics'] as const).forEach(plan => {
+  (['auxiliary', 'analytics'] as const).forEach(plan => {
     const input = container.querySelector(`#${plan}-pct`) as HTMLInputElement;
     const slider = container.querySelector(`#${plan}-slider`) as HTMLInputElement;
     input.addEventListener('input', () => { slider.value = input.value; handlePlanChange(plan); });
@@ -223,7 +193,6 @@ export function renderVolumeConfig(
 function renderPlanSlider(id: string, label: string, value: number, color: string, description: string): string {
   const prices: Record<string, string> = {
     analytics: `$${PRICING.ingestion.analytics.payg.perGb}/GB PAYG`,
-    basic: `$${PRICING.ingestion.basic.perGb}/GB`,
     auxiliary: `$${PRICING.ingestion.auxiliary.perGb}/GB`,
   };
   const price = prices[id] || '';
